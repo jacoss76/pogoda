@@ -1,0 +1,1882 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <title>Pogoda – Polska (tryb ekspert)</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        body {
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            background:
+                radial-gradient(circle at 0% 0%, #064e3b 0, #020617 40%, #000 100%);
+            color: #f5f5f5;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            padding: 16px;
+        }
+        #app {
+            width: 100%;
+            max-width: 1024px;
+            background: #020617;
+            border-radius: 18px;
+            padding: 20px;
+            box-shadow:
+                0 0 40px rgba(0, 0, 0, 0.9),
+                0 0 80px rgba(22, 163, 74, 0.25);
+            border: 1px solid #064e3b;
+        }
+        header {
+            margin-bottom: 16px;
+            border-bottom: 1px solid #065f46;
+            padding-bottom: 12px;
+        }
+        .header-top {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            gap: 8px;
+            align-items: center;
+        }
+        header h1 {
+            font-size: 1.6rem;
+            margin-bottom: 4px;
+            color: #22c55e;
+            letter-spacing: 0.03em;
+        }
+        header p {
+            font-size: 0.9rem;
+            color: #a7f3d0;
+        }
+        .view-switch {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+        .view-btn {
+            padding: 6px 10px;
+            border-radius: 999px;
+            border: 1px solid #16a34a;
+            font-size: 0.78rem;
+            cursor: pointer;
+            background: rgba(6, 95, 70, 0.3);
+            color: #bbf7d0;
+            font-weight: 600;
+            white-space: nowrap;
+            box-shadow: 0 0 10px rgba(34, 197, 94, 0.5);
+            transition: background 0.08s ease, transform 0.08s ease, box-shadow 0.08s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .view-btn span.icon {
+            font-size: 0.95rem;
+        }
+        .view-btn.active {
+            background: radial-gradient(circle at 0 0, #22c55e 0, #15803d 55%, #052e16 100%);
+            color: #020617;
+            box-shadow:
+                0 0 16px rgba(34, 197, 94, 0.8),
+                0 0 32px rgba(22, 163, 74, 0.5);
+        }
+        .view-btn:active {
+            transform: translateY(1px) scale(0.99);
+        }
+        
+        .section-switch {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 10px;
+        }
+        .section-btn {
+            padding: 5px 10px;
+            border-radius: 999px;
+            border: 1px solid #16a34a;
+            font-size: 0.78rem;
+            cursor: pointer;
+            background: rgba(6, 95, 70, 0.2);
+            color: #bbf7d0;
+            white-space: nowrap;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            transition: background 0.08s ease, transform 0.08s ease, box-shadow 0.08s ease;
+        }
+        .section-btn.active {
+            background: radial-gradient(circle at 0 0, #22c55e 0, #15803d 55%, #052e16 100%);
+            color: #020617;
+            box-shadow:
+                0 0 14px rgba(34, 197, 94, 0.7),
+                0 0 24px rgba(22, 163, 74, 0.5);
+        }
+        .section-btn:active {
+            transform: translateY(1px) scale(0.99);
+        }
+        .card.highlight {
+            box-shadow:
+                0 0 24px rgba(34, 197, 94, 0.8),
+                0 0 40px rgba(5, 150, 105, 0.6);
+            border-color: #22c55e;
+        }
+        .card.tab-hidden {
+            display: none !important;
+        }
+
+.hidden {
+            display: none !important;
+        }
+        .row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+        .col {
+            flex: 1 1 260px;
+        }
+        .card {
+            background: radial-gradient(circle at 0 0, #022c22 0, #020617 60%);
+            border-radius: 14px;
+            padding: 12px 14px;
+            border: 1px solid #064e3b;
+            box-shadow: 0 0 20px rgba(6, 95, 70, 0.18);
+        }
+        .card h2 {
+            font-size: 1rem;
+            margin-bottom: 6px;
+            color: #bbf7d0;
+            letter-spacing: 0.02em;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .card h2 .icon {
+            font-size: 1.1rem;
+        }
+        .card h3 {
+            font-size: 0.9rem;
+            margin-bottom: 6px;
+            color: #d0d0d0;
+        }
+        .muted {
+            color: #6b7280;
+            font-size: 0.85rem;
+        }
+        .location-header {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+        .location-main {
+            font-size: 1rem;
+            font-weight: 600;
+        }
+        .location-secondary {
+            font-size: 0.8rem;
+            color: #9ca3af;
+        }
+        .location-timezone {
+            font-size: 0.78rem;
+            color: #a7f3d0;
+            margin-top: 2px;
+        }
+        .tag {
+            display: inline-flex;
+            align-items: center;
+            padding: 3px 10px;
+            border-radius: 999px;
+            font-size: 0.75rem;
+            border: 1px solid #16a34a;
+            background: rgba(6, 95, 70, 0.4);
+            color: #bbf7d0;
+            gap: 6px;
+            box-shadow: 0 0 12px rgba(34, 197, 94, 0.45);
+        }
+        .tag-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 999px;
+            background: #22c55e;
+            box-shadow: 0 0 10px rgba(34, 197, 94, 0.8);
+        }
+        .tag-dot.bad {
+            background: #ef4444;
+            box-shadow: 0 0 10px rgba(239, 68, 68, 0.9);
+        }
+        .tag-dot.warn {
+            background: #eab308;
+            box-shadow: 0 0 10px rgba(234, 179, 8, 0.9);
+        }
+        .temp-main {
+            font-size: 2.4rem;
+            font-weight: 600;
+            text-shadow: 0 0 14px rgba(34, 197, 94, 0.4);
+        }
+        .temp-main span {
+            font-size: 1.2rem;
+            font-weight: 400;
+        }
+        .temp-sub {
+            font-size: 0.9rem;
+            color: #e5e7eb;
+        }
+        .grid-2 {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px;
+            margin-top: 10px;
+        }
+        .metric {
+            font-size: 0.85rem;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            padding: 6px 8px;
+            border-radius: 8px;
+            background: rgba(15, 23, 42, 0.7);
+            border: 1px solid rgba(22, 163, 74, 0.3);
+        }
+        .metric-label {
+            color: #9ca3af;
+            font-size: 0.82rem;
+        }
+        .metric-value {
+            font-weight: 500;
+        }
+        .metric-note {
+            font-size: 0.78rem;
+            color: #6b7280;
+        }
+        .status-ok {
+            color: #22c55e;
+        }
+        .status-warn {
+            color: #eab308;
+        }
+        .status-bad {
+            color: #ef4444;
+        }
+        form {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 6px;
+        }
+        input[type="text"] {
+            flex: 1 1 200px;
+            padding: 8px 10px;
+            border-radius: 999px;
+            border: 1px solid #065f46;
+            background: #020617;
+            color: #e5e7eb;
+            font-size: 0.9rem;
+            box-shadow: inset 0 0 8px rgba(6, 95, 70, 0.6);
+        }
+        input[type="text"]::placeholder {
+            color: #4b5563;
+        }
+        button {
+            padding: 8px 14px;
+            border-radius: 999px;
+            border: 1px solid #16a34a;
+            font-size: 0.9rem;
+            cursor: pointer;
+            background: radial-gradient(circle at 0 0, #22c55e 0, #15803d 55%, #052e16 100%);
+            color: #020617;
+            font-weight: 600;
+            white-space: nowrap;
+            box-shadow:
+                0 0 16px rgba(34, 197, 94, 0.8),
+                0 0 32px rgba(22, 163, 74, 0.5);
+            transition: transform 0.08s ease, box-shadow 0.08s ease;
+        }
+        button.secondary {
+            background: #020617;
+            color: #bbf7d0;
+            border-color: #4ade80;
+            box-shadow: 0 0 12px rgba(74, 222, 128, 0.3);
+        }
+        button.fav-btn {
+            font-size: 0.78rem;
+            padding: 4px 8px;
+        }
+        button:active {
+            transform: translateY(1px) scale(0.99);
+            box-shadow: 0 0 10px rgba(34, 197, 94, 0.4);
+        }
+        button:disabled {
+            opacity: 0.55;
+            cursor: default;
+            box-shadow: none;
+        }
+        .small {
+            font-size: 0.8rem;
+        }
+        .pill-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 6px;
+        }
+        .pill {
+            font-size: 0.78rem;
+            padding: 3px 8px;
+            border-radius: 999px;
+            background: rgba(15, 23, 42, 0.75);
+            border: 1px solid #16a34a;
+            color: #bbf7d0;
+        }
+        .pill-warn {
+            border-color: #eab308;
+            color: #fef3c7;
+            background: rgba(133, 77, 14, 0.4);
+        }
+        .pill-bad {
+            border-color: #ef4444;
+            color: #fee2e2;
+            background: rgba(127, 29, 29, 0.5);
+        }
+        .alert {
+            font-size: 0.85rem;
+            padding: 6px 8px;
+            border-radius: 8px;
+            margin-top: 6px;
+        }
+        .alert.ok {
+            border: 1px solid #16a34a;
+            background: rgba(22, 101, 52, 0.3);
+            color: #bbf7d0;
+        }
+        .alert.warn {
+            border: 1px solid #854d0e;
+            background: rgba(133, 77, 14, 0.3);
+            color: #fef3c7;
+        }
+        .alert.bad {
+            border: 1px solid #7f1d1d;
+            background: rgba(127, 29, 29, 0.4);
+            color: #fee2e2;
+        }
+        .alert-title {
+            font-weight: 600;
+            margin-bottom: 2px;
+        }
+        .list {
+            font-size: 0.85rem;
+        }
+        .list-row {
+            display: flex;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 3px 0;
+            border-bottom: 1px dashed rgba(22, 163, 74, 0.35);
+        }
+        .list-row:last-child {
+            border-bottom: none;
+        }
+        .list-label {
+            color: #9ca3af;
+        }
+        .list-value {
+            text-align: right;
+        }
+        #status {
+            font-size: 0.8rem;
+            color: #6b7280;
+            margin-top: 4px;
+            min-height: 1.2rem;
+        }
+        #last-update {
+            min-height: 1rem;
+        }
+        a {
+            color: #6ee7b7;
+        }
+        #warning-badges {
+            min-height: 0.9rem;
+        }
+        .forecast-strong {
+            font-weight: 600;
+            color: #facc15;
+        }
+        .forecast-heavy {
+            font-weight: 600;
+            color: #fb7185;
+        }
+        .road-list {
+            margin-top: 4px;
+            font-size: 0.85rem;
+        }
+        .road-item {
+            display: flex;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 3px 0;
+        }
+        .road-label {
+            color: #9ca3af;
+        }
+        .road-value {
+            text-align: right;
+        }
+        .road-tag {
+            display: inline-flex;
+            align-items: center;
+            padding: 2px 8px;
+            border-radius: 999px;
+            font-size: 0.75rem;
+            margin-bottom: 4px;
+        }
+        .road-tag.ok {
+            border: 1px solid #16a34a;
+            background: rgba(22, 163, 74, 0.2);
+            color: #bbf7d0;
+        }
+        .road-tag.warn {
+            border: 1px solid #eab308;
+            background: rgba(133, 77, 14, 0.3);
+            color: #fef3c7;
+        }
+        .road-tag.bad {
+            border: 1px solid #ef4444;
+            background: rgba(127, 29, 29, 0.4);
+            color: #fee2e2;
+        }
+        .road-note {
+            font-size: 0.78rem;
+            color: #6b7280;
+            margin-top: 4px;
+        }
+        .favorites-btn {
+            padding: 4px 8px;
+            border-radius: 999px;
+            border: 1px solid #16a34a;
+            background: rgba(15, 23, 42, 0.9);
+            font-size: 0.78rem;
+            color: #bbf7d0;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            cursor: pointer;
+        }
+        .favorites-btn span:first-child {
+            font-size: 0.8rem;
+        }
+        @media (max-width: 640px) {
+            header h1 {
+                font-size: 1.3rem;
+            }
+            .temp-main {
+                font-size: 2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+<div id="app">
+    <header>
+        <div class="header-top">
+            <div>
+                <h1>Aplikacja pogoda – Polska (ekspert)</h1>
+                <p>GPS dla całej Polski, dane satelitarne Open-Meteo, ostrzeżenia o śnieżycach, burzach, oblodzeniu.</p>
+            </div>
+            <div class="view-switch">
+                <button type="button" id="view-full" class="view-btn active">
+                    <span class="icon">🛰️</span><span>Widok pełny</span>
+                </button>
+                <button type="button" id="view-road" class="view-btn">
+                    <span class="icon">🚗</span><span>Widok drogowy</span>
+                </button>
+                <button type="button" id="view-sport" class="view-btn">
+                    <span class="icon">🏃</span><span>Sport / na zewnątrz</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <section class="card" id="location-card">
+        <div class="location-header">
+            <div>
+                <div class="location-main" id="location-name">Oczekiwanie na lokalizację…</div>
+                <div class="location-secondary" id="location-coords"></div>
+                <div class="location-timezone" id="location-timezone"></div>
+            </div>
+            <div style="display:flex; flex-direction:column; align-items:flex-end; gap:4px;">
+                <span class="tag" id="location-tag">
+                    <span class="tag-dot" id="location-dot"></span>
+                    <span id="location-tag-text">GPS</span>
+                </span>
+                <button type="button" id="fav-toggle" class="secondary fav-btn">☆ Dodaj do ulubionych</button>
+            </div>
+        </div>
+        <form id="city-form">
+            <input type="text" id="city-input" placeholder="Wpisz miejscowość w Polsce (np. Warszawa, Zakopane)" autocomplete="off">
+            <button type="submit" id="search-btn">Szukaj</button>
+            <button type="button" class="secondary" id="gps-btn">Użyj GPS</button>
+        </form>
+        <div id="favorites-row" class="pill-row small"></div>
+        <div id="warning-badges" class="pill-row small"></div>
+        <div id="status"></div>
+        <div id="last-update" class="small muted" style="margin-top:2px;">Ostatnia aktualizacja: —</div>
+        <div class="small muted" style="margin-top: 4px;">
+            Dane pogodowe z serwisu <span style="color:#6ee7b7;">Open-Meteo</span>, czas lokalny Polski (strefa z API).
+        </div>
+    </section>
+
+    <div class="section-switch" id="section-switch">
+        <button type="button" class="section-btn active" data-target="current-card">🌡️ Aktualnie</button>
+        <button type="button" class="section-btn" data-target="precip-card">🌧️ Opady / śnieg</button>
+        <button type="button" class="section-btn" data-target="sun-card">🌅 Słońce</button>
+        <button type="button" class="section-btn" data-target="wind-card">💨 Wiatr / UV / mgła</button>
+        <button type="button" class="section-btn" data-target="road-card">🚗 Droga</button>
+        <button type="button" class="section-btn" data-target="sport-card">🏃 Sport</button>
+        <button type="button" class="section-btn" data-target="extreme-card">⚠️ Ekstremalne</button>
+        <button type="button" class="section-btn" data-target="daily-summary-card">📅 Dni</button>
+        <button type="button" class="section-btn" data-target="short-forecast-card">🕒 Godziny</button>
+    </div>
+
+    <div class="row">
+        <div class="col">
+            <section class="card" id="current-card">
+                <h2><span class="icon">🌡️</span><span>Aktualna pogoda – szczegóły</span></h2>
+                <div id="current-content" class="muted small" style="margin-top:4px;">Brak danych.</div>
+            </section>
+        </div>
+        <div class="col">
+            <section class="card" id="precip-card">
+                <h2><span class="icon">🌧️❄️</span><span>Opady, śnieżyce, śliskość</span></h2>
+                <div id="precip-content" class="muted small" style="margin-top:4px;">Brak danych.</div>
+            </section>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col">
+            <section class="card" id="sun-card">
+                <h2><span class="icon">🌅</span><span>Wschód i zachód słońca</span></h2>
+                <div id="sun-content" class="muted small" style="margin-top:4px;">Brak danych.</div>
+            </section>
+        </div>
+        <div class="col">
+            <section class="card" id="wind-card">
+                <h2><span class="icon">💨</span><span>Wiatr, odczuwalna, ciśnienie, UV, mgła</span></h2>
+                <div id="wind-content" class="muted small" style="margin-top:4px;">Brak danych.</div>
+            </section>
+        </div>
+    </div>
+
+    <section class="card" id="road-card">
+        <h2><span class="icon">🚗</span><span>Widok drogowy – warunki do jazdy autem</span></h2>
+        <div id="road-content" class="muted small" style="margin-top:4px;">Brak danych.</div>
+    </section>
+
+    <section class="card" id="sport-card">
+        <h2><span class="icon">🏃</span><span>Sport / na zewnątrz</span></h2>
+        <div id="sport-content" class="muted small" style="margin-top:4px;">Brak danych.</div>
+    </section>
+
+    <section class="card" id="extreme-card">
+        <h2><span class="icon">⚠️</span><span>Ekstremalne zjawiska (burze, wichury, trzęsienia ziemi)</span></h2>
+        <div id="extreme-content" class="muted small" style="margin-top:4px;">Brak danych.</div>
+    </section>
+
+    <section class="card" id="daily-summary-card">
+        <h2><span class="icon">📅</span><span>Dziś / jutro / pojutrze – w skrócie</span></h2>
+        <div id="daily-summary-content" class="muted small" style="margin-top:4px;">Brak danych.</div>
+    </section>
+
+    <section class="card" id="short-forecast-card">
+        <h2><span class="icon">🕒</span><span>Najbliższe godziny (temperatura i opady)</span></h2>
+        <div id="short-forecast-content" class="muted small" style="margin-top:4px;">Brak danych.</div>
+    </section>
+</div>
+
+<script>
+    const statusEl = document.getElementById('status');
+    const gpsBtn = document.getElementById('gps-btn');
+    const cityForm = document.getElementById('city-form');
+    const cityInput = document.getElementById('city-input');
+    const searchBtn = document.getElementById('search-btn');
+
+    const locationNameEl = document.getElementById('location-name');
+    const locationCoordsEl = document.getElementById('location-coords');
+    const locationTimezoneEl = document.getElementById('location-timezone');
+    const locationTagText = document.getElementById('location-tag-text');
+    const locationDot = document.getElementById('location-dot');
+    const warningBadges = document.getElementById('warning-badges');
+    const lastUpdateEl = document.getElementById('last-update');
+
+    const currentContent = document.getElementById('current-content');
+    const precipContent = document.getElementById('precip-content');
+    const sunContent = document.getElementById('sun-content');
+    const windContent = document.getElementById('wind-content');
+    const roadContent = document.getElementById('road-content');
+    const shortForecastContent = document.getElementById('short-forecast-content');
+    const dailySummaryContent = document.getElementById('daily-summary-content');
+    const sportContent = document.getElementById('sport-content');
+    const extremeContent = document.getElementById('extreme-content');
+
+    const currentCard = document.getElementById('current-card');
+    const precipCard = document.getElementById('precip-card');
+    const sunCard = document.getElementById('sun-card');
+    const windCard = document.getElementById('wind-card');
+    const roadCard = document.getElementById('road-card');
+    const shortForecastCard = document.getElementById('short-forecast-card');
+    const dailySummaryCard = document.getElementById('daily-summary-card');
+    const sportCard = document.getElementById('sport-card');
+    const extremeCard = document.getElementById('extreme-card');
+
+    const fullBtn = document.getElementById('view-full');
+    const roadBtn = document.getElementById('view-road');
+    const sportBtn = document.getElementById('view-sport');
+
+    const favToggle = document.getElementById('fav-toggle');
+    const favoritesRow = document.getElementById('favorites-row');
+
+    let lastLat = null;
+    let lastLon = null;
+    let lastLabel = null;
+    let lastSourceType = null;
+    let refreshTimerId = null;
+    let favorites = [];
+
+    function setStatus(msg, isError = false) {
+        statusEl.textContent = msg || "";
+        statusEl.style.color = isError ? "#fecaca" : "#6b7280";
+    }
+
+    function degToDir(deg) {
+        if (deg == null || isNaN(deg)) return "brak";
+        const dirs = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE",
+            "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"];
+        const idx = Math.round(deg / 22.5) % 16;
+        return dirs[idx];
+    }
+
+    function formatTimeLabel(dtStr) {
+        if (!dtStr) return "";
+        const d = new Date(dtStr);
+        const hh = String(d.getHours()).padStart(2, "0");
+        const mm = String(d.getMinutes()).padStart(2, "0");
+        return hh + ":" + mm;
+    }
+
+    function formatClock(d) {
+        const hh = String(d.getHours()).padStart(2, "0");
+        const mm = String(d.getMinutes()).padStart(2, "0");
+        return hh + ":" + mm;
+    }
+
+    function round(val, digits = 1) {
+        if (val == null || isNaN(val)) return null;
+        const factor = Math.pow(10, digits);
+        return Math.round(val * factor) / factor;
+    }
+
+    function describeWmo(wmo) {
+        if (wmo == null || isNaN(wmo)) return { text: "Brak opisu", type: "other" };
+        wmo = Number(wmo);
+        if (wmo === 0) return { text: "Słonecznie", type: "clear" };
+        if (wmo === 1 || wmo === 2) return { text: "Częściowe zachmurzenie", type: "cloud" };
+        if (wmo === 3) return { text: "Pochmurno", type: "cloud" };
+        if (wmo === 45 || wmo === 48) return { text: "Mgła", type: "fog" };
+        if ([51, 53, 55].includes(wmo)) return { text: "Mżawka", type: "rain" };
+        if ([61, 63, 65, 80, 81, 82].includes(wmo)) return { text: "Deszcz", type: "rain" };
+        if ([66, 67].includes(wmo)) return { text: "Marznący deszcz", type: "ice" };
+        if ([71, 73, 75, 77, 85, 86].includes(wmo)) return { text: "Śnieg", type: "snow" };
+        if (wmo === 95) return { text: "Burza", type: "storm" };
+        if (wmo === 96 || wmo === 99) return { text: "Burza z gradem", type: "storm" };
+        return { text: "Pogoda zmienna", type: "other" };
+    }
+
+    function computeSlippery(currentTemp, currentPrecip, currentSnow, hourlyTimes, hourlyTemp, hourlyPrecip, hourlySnow) {
+        if (currentTemp == null) return { level: "unknown", text: "Brak wystarczających danych.", title: "Śliskość" };
+        const now = new Date();
+        let next3hPrecip = 0;
+        let next3hSnow = 0;
+        if (hourlyTimes && hourlyPrecip && hourlySnow) {
+            for (let i = 0; i < hourlyTimes.length; i++) {
+                const t = new Date(hourlyTimes[i]);
+                const diffH = (t - now) / (1000 * 60 * 60);
+                if (diffH >= 0 && diffH <= 3) {
+                    next3hPrecip += (hourlyPrecip[i] || 0);
+                    next3hSnow += (hourlySnow[i] || 0);
+                }
+            }
+        }
+        const anyPrecipNow = (currentPrecip || 0) > 0 || (currentSnow || 0) > 0;
+        const anyPrecipSoon = next3hPrecip > 0 || next3hSnow > 0;
+
+        if (currentTemp <= -1 && (anyPrecipNow || anyPrecipSoon)) {
+            return {
+                level: "bad",
+                title: "Silna śliskość / oblodzenie",
+                text: "Bardzo możliwe oblodzenia i silna śliskość – zachowaj szczególną ostrożność na drogach i chodnikach."
+            };
+        }
+        if (currentTemp <= 1 && (anyPrecipNow || anyPrecipSoon)) {
+            return {
+                level: "warn",
+                title: "Możliwa śliskość",
+                text: "Temperatura w okolicy 0°C i opady – miejscami może być ślisko, szczególnie na nieodśnieżonych powierzchniach."
+            };
+        }
+        if (currentTemp <= 3 && (anyPrecipNow || anyPrecipSoon)) {
+            return {
+                level: "warn",
+                title: "Umiarkowane ryzyko śliskości",
+                text: "Warunki umiarkowane – lokalnie ślisko (np. mosty, wiadukty, zacienione fragmenty)."
+            };
+        }
+        return {
+            level: "ok",
+            title: "Niskie ryzyko śliskości",
+            text: "W najbliższych godzinach ryzyko oblodzenia i śliskości jest niewielkie."
+        };
+    }
+
+    function classifySevere(wmo, pDaily, sDaily, currentPrecip, currentSnow, windSpeed) {
+        const warnings = [];
+        const precipNow = currentPrecip || 0;
+        const snowNow = currentSnow || 0;
+        const dailyRain = pDaily || 0;
+        const dailySnow = sDaily || 0;
+
+        if (wmo === 95 || wmo === 96 || wmo === 99) {
+            warnings.push({
+                type: "storm",
+                severity: "bad",
+                label: "Burza / burza z gradem",
+                text: "Występuje burza lub burza z gradem – unikaj otwartych przestrzeni, wysokich drzew i metalowych konstrukcji."
+            });
+        }
+
+        const snowCodes = [71, 72, 73, 75, 77, 85, 86];
+        if (snowCodes.includes(wmo) || snowNow > 1 || dailySnow >= 5) {
+            const sev = (snowNow > 2 || dailySnow >= 10) ? "bad" : "warn";
+            warnings.push({
+                type: "snow",
+                severity: sev,
+                label: sev === "bad" ? "Silna śnieżyca" : "Opady śniegu",
+                text: sev === "bad"
+                    ? "Możliwe intensywne opady śniegu, pogorszona widoczność i szybko tworząca się warstwa śniegu na drogach."
+                    : "Występują lub prognozowane są opady śniegu – uwzględnij dłuższy czas dojazdu i pogorszone warunki."
+            });
+        }
+
+        const rainCodes = [61, 63, 65, 80, 81, 82, 66, 67];
+        if (rainCodes.includes(wmo) || precipNow > 1.5 || dailyRain >= 10) {
+            const sev = (precipNow > 3 || dailyRain >= 20) ? "bad" : "warn";
+            warnings.push({
+                type: "rain",
+                severity: sev,
+                label: sev === "bad" ? "Ulewny deszcz" : "Silniejsze opady deszczu",
+                text: sev === "bad"
+                    ? "Możliwa ulewa – utrudniona widoczność, kałuże i lokalne podtopienia. Zachowaj szczególną ostrożność w ruchu drogowym."
+                    : "Występują lub mogą wystąpić silniejsze opady deszczu – pogorszona widoczność i śliska nawierzchnia."
+            });
+        }
+
+        if (windSpeed != null && windSpeed >= 40) {
+            const sev = windSpeed >= 70 ? "bad" : "warn";
+            warnings.push({
+                type: "wind",
+                severity: sev,
+                label: windSpeed >= 70 ? "Silny wiatr / wichura" : "Porywisty wiatr",
+                text: windSpeed >= 70
+                    ? "Silny wiatr lub wichura – możliwe utrudnienia w ruchu, uszkodzenia drzew i elementów infrastruktury."
+                    : "Porywisty wiatr – zwróć uwagę na lekkie przedmioty, reklamy i jazdę samochodem, szczególnie na wiaduktach."
+            });
+        }
+
+        return warnings;
+    }
+
+    function classifyUV(uv) {
+        if (uv == null || isNaN(uv)) {
+            return { level: "unknown", label: "Brak danych UV", advice: "Brak danych o promieniowaniu UV." };
+        }
+        const val = Number(uv);
+        if (val < 3) {
+            return {
+                level: "ok",
+                label: "UV niskie (" + val.toFixed(1) + ")",
+                advice: "Ochrona przeciwsłoneczna zazwyczaj nie jest konieczna, ale okulary przeciwsłoneczne zawsze są dobrym pomysłem."
+            };
+        }
+        if (val < 6) {
+            return {
+                level: "warn",
+                label: "UV umiarkowane (" + val.toFixed(1) + ")",
+                advice: "W słoneczne dni zalecany jest filtr SPF 15+ i nakrycie głowy przy dłuższym przebywaniu na słońcu."
+            };
+        }
+        if (val < 8) {
+            return {
+                level: "warn",
+                label: "UV wysokie (" + val.toFixed(1) + ")",
+                advice: "Stosuj filtr SPF 30+, czapkę/kapelusz i okulary przeciwsłoneczne – szczególnie w okolicy południa."
+            };
+        }
+        if (val < 11) {
+            return {
+                level: "bad",
+                label: "UV bardzo wysokie (" + val.toFixed(1) + ")",
+                advice: "Unikaj słońca w godzinach południowych, filtr SPF 50+, nakrycie głowy, okulary przeciwsłoneczne."
+            };
+        }
+        return {
+            level: "bad",
+            label: "UV ekstremalne (" + val.toFixed(1) + ")",
+            advice: "Staraj się unikać ekspozycji na słońce, obowiązkowo filtr SPF 50+, nakrycie głowy i osłonięcie skóry."
+        };
+    }
+
+    function computeDewPoint(temp, rh) {
+        if (temp == null || rh == null || isNaN(temp) || isNaN(rh)) return null;
+        // Proste przybliżenie
+        return temp - (100 - rh) / 5;
+    }
+
+    function classifyFogRisk(temp, rh) {
+        const dew = computeDewPoint(temp, rh);
+        if (dew == null) {
+            return {
+                level: "unknown",
+                label: "Ryzyko mgły: brak danych",
+                text: "Brak wystarczających danych do oceny ryzyka mgły."
+            };
+        }
+        const spread = Math.abs(temp - dew);
+        if (rh >= 95 || spread <= 1) {
+            return {
+                level: "bad",
+                label: "Ryzyko mgły: duże",
+                text: "Powietrze jest bardzo wilgotne, a różnica między temperaturą a punktem rosy niewielka – możliwa gęsta mgła."
+            };
+        }
+        if (rh >= 85 || spread <= 2.5) {
+            return {
+                level: "warn",
+                label: "Ryzyko mgły: umiarkowane",
+                text: "Wilgotność jest podwyższona, miejscami może występować zamglenie lub słabsza mgła."
+            };
+        }
+        return {
+            level: "ok",
+            label: "Ryzyko mgły: małe",
+            text: "Parametry nie sprzyjają powstawaniu gęstej mgły."
+        };
+    }
+
+    function buildRoadView(slippery, severeWarnings, visibility, windSpeed, currentPrecip, currentSnow) {
+        const container = document.createElement("div");
+
+        let level = "ok";
+        if (slippery.level === "bad") level = "bad";
+        else if (slippery.level === "warn") level = "warn";
+
+        let visText = "brak danych";
+        let visLevel = "ok";
+        if (visibility != null) {
+            const km = visibility / 1000;
+            visText = Math.round(km) + " km";
+            if (km < 1) {
+                visLevel = "bad";
+            } else if (km < 3) {
+                visLevel = "warn";
+            }
+        }
+
+        if (visLevel === "bad") level = "bad";
+        else if (visLevel === "warn" && level !== "bad") level = "warn";
+
+        let windLevel = "ok";
+        if (windSpeed != null) {
+            if (windSpeed >= 70) windLevel = "bad";
+            else if (windSpeed >= 40) windLevel = "warn";
+        }
+        if (windLevel === "bad") level = "bad";
+        else if (windLevel === "warn" && level !== "bad") level = "warn";
+
+        const precipNow = currentPrecip || 0;
+        const snowNow = currentSnow || 0;
+        let precipLevel = "ok";
+        if (precipNow > 3 || snowNow > 2) precipLevel = "bad";
+        else if (precipNow > 0.5 || snowNow > 0.5) precipLevel = "warn";
+        if (precipLevel === "bad") level = "bad";
+        else if (precipLevel === "warn" && level !== "bad") level = "warn";
+
+        const tag = document.createElement("div");
+        tag.className = "road-tag " + level;
+        if (level === "bad") {
+            tag.textContent = "Warunki trudne – jedź bardzo ostrożnie";
+        } else if (level === "warn") {
+            tag.textContent = "Warunki utrudnione – zachowaj większą ostrożność";
+        } else {
+            tag.textContent = "Warunki generalnie dobre do jazdy";
+        }
+        container.appendChild(tag);
+
+        const list = document.createElement("div");
+        list.className = "road-list";
+
+        const addItem = (label, value) => {
+            const row = document.createElement("div");
+            row.className = "road-item";
+            const l = document.createElement("div");
+            l.className = "road-label";
+            l.textContent = label;
+            const v = document.createElement("div");
+            v.className = "road-value";
+            v.textContent = value;
+            row.appendChild(l);
+            row.appendChild(v);
+            list.appendChild(row);
+        };
+
+        addItem("Śliskość ogólna", slippery.title || "brak danych");
+        addItem("Widoczność", visText);
+        addItem("Wiatr (km/h)", (windSpeed != null ? round(windSpeed, 1) : 0) + " km/h");
+        addItem("Opad teraz", (round(precipNow, 2) || 0) + " mm/h, śnieg: " + (round(snowNow, 2) || 0) + " cm/h");
+
+        container.appendChild(list);
+
+        const note = document.createElement("div");
+        note.className = "road-note";
+        note.textContent = "Widok drogowy łączy śliskość, widoczność, wiatr i opady w jedną ocenę warunków do jazdy samochodem.";
+        container.appendChild(note);
+
+        if (severeWarnings.length > 0) {
+            const extra = document.createElement("div");
+            extra.className = "road-note";
+            extra.textContent = "Dodatkowe ostrzeżenia: " + severeWarnings.map(w => w.label).join(", ") + ".";
+            container.appendChild(extra);
+        }
+
+        return container;
+    }
+
+    function buildSportView(temp, feels, windSpeed, currentPrecip, currentSnow, cloud, uvCurrent) {
+        const container = document.createElement("div");
+
+        const precipNow = (currentPrecip || 0) + (currentSnow || 0);
+        const uvInfo = classifyUV(uvCurrent);
+
+        let level = "ok";
+        let headline = "Warunki bardzo dobre na aktywność na zewnątrz";
+        let sentence = "Temperatura i wiatr sprzyjają bieganiu / spacerom, opady są niewielkie lub brak.";
+
+        if (precipNow > 1 || currentSnow > 1) {
+            level = "warn";
+            headline = "Warunki średnie – pada deszcz / śnieg";
+            sentence = "Można wyjść na trening, ale opady i mokra nawierzchnia mogą pogorszyć komfort.";
+        }
+        if (precipNow > 3 || currentSnow > 2) {
+            level = "bad";
+            headline = "Warunki słabe – intensywne opady";
+            sentence = "Mocny deszcz lub śnieżyca – lepiej rozważyć krótszy trening lub przesunięcie go na później.";
+        }
+
+        if (feels != null && (feels < -5 || feels > 28)) {
+            level = level === "bad" ? "bad" : "warn";
+            if (feels < -5) {
+                headline = "Warunki średnie / słabe – bardzo zimno";
+                sentence = "Niska temperatura odczuwalna – konieczne ciepłe, warstwowe ubranie i ograniczenie czasu na mrozie.";
+            } else if (feels > 28) {
+                headline = "Warunki średnie / słabe – bardzo gorąco";
+                sentence = "Wysoka temperatura odczuwalna – lepiej unikać długiego, intensywnego wysiłku w pełnym słońcu.";
+            }
+        }
+
+        if (windSpeed != null && windSpeed >= 35) {
+            level = level === "bad" ? "bad" : "warn";
+            sentence += " Dodatkowo silniejszy wiatr może obniżać komfort i zwiększać uczucie chłodu.";
+        }
+
+        if (uvInfo.level === "bad") {
+            level = "warn";
+            sentence += " Promieniowanie UV jest bardzo wysokie – zadbaj o mocną ochronę przeciwsłoneczną.";
+        }
+
+        const tag = document.createElement("div");
+        tag.className = "road-tag " + level;
+        tag.textContent =
+            level === "ok"
+                ? "Ocena: bardzo dobre / dobre warunki"
+                : level === "warn"
+                    ? "Ocena: średnie warunki"
+                    : "Ocena: słabe warunki";
+        container.appendChild(tag);
+
+        const desc = document.createElement("div");
+        desc.className = "road-note";
+        desc.textContent = sentence;
+        container.appendChild(desc);
+
+        const list = document.createElement("div");
+        list.className = "road-list";
+
+        const addItem = (label, value) => {
+            const row = document.createElement("div");
+            row.className = "road-item";
+            const l = document.createElement("div");
+            l.className = "road-label";
+            l.textContent = label;
+            const v = document.createElement("div");
+            v.className = "road-value";
+            v.textContent = value;
+            row.appendChild(l);
+            row.appendChild(v);
+            list.appendChild(row);
+        };
+
+        addItem("Temperatura (odczuwalna)", (feels != null ? round(feels, 1) + "°C" : (temp != null ? round(temp,1) + "°C" : "brak danych")));
+        addItem("Wiatr", (windSpeed != null ? round(windSpeed, 1) + " km/h" : "brak danych"));
+        addItem("Opad teraz", (round(currentPrecip, 2) || 0) + " mm/h, śnieg: " + (round(currentSnow, 2) || 0) + " cm/h");
+        addItem("Zachmurzenie", cloud != null ? cloud + " %" : "brak danych");
+        addItem("UV (aktualnie)", uvInfo.label);
+
+        container.appendChild(list);
+
+        const advice = document.createElement("div");
+        advice.className = "road-note";
+        advice.textContent = uvInfo.advice;
+        container.appendChild(advice);
+
+        return container;
+    }
+
+    function loadFavorites() {
+        try {
+            const raw = localStorage.getItem("pogodaFavorites");
+            if (!raw) return [];
+            const parsed = JSON.parse(raw);
+            if (!Array.isArray(parsed)) return [];
+            return parsed.filter(f => typeof f.name === "string" && typeof f.lat === "number" && typeof f.lon === "number");
+        } catch (e) {
+            console.warn("Nie udało się odczytać ulubionych:", e);
+            return [];
+        }
+    }
+
+    function saveFavorites(list) {
+        try {
+            localStorage.setItem("pogodaFavorites", JSON.stringify(list));
+        } catch (e) {
+            console.warn("Nie udało się zapisać ulubionych:", e);
+        }
+    }
+
+    function coordsEqual(aLat, aLon, bLat, bLon) {
+        if (aLat == null || aLon == null || bLat == null || bLon == null) return false;
+        return Math.abs(aLat - bLat) < 0.0005 && Math.abs(aLon - bLon) < 0.0005;
+    }
+
+    function isCurrentFavorite() {
+        if (lastLat == null || lastLon == null) return false;
+        return favorites.some(f => coordsEqual(f.lat, f.lon, lastLat, lastLon));
+    }
+
+    function updateFavToggle() {
+        if (!favToggle) return;
+        if (lastLat == null || lastLon == null || !lastLabel) {
+            favToggle.disabled = true;
+            favToggle.textContent = "☆ Ulubione";
+            return;
+        }
+        favToggle.disabled = false;
+        if (isCurrentFavorite()) {
+            favToggle.textContent = "★ W ulubionych";
+        } else {
+            favToggle.textContent = "☆ Dodaj do ulubionych";
+        }
+    }
+
+    function renderFavorites() {
+        favoritesRow.innerHTML = "";
+        if (!favorites || favorites.length === 0) {
+            return;
+        }
+        favorites.forEach(f => {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "favorites-btn";
+            btn.innerHTML = "<span>⭐</span><span>" + f.name + "</span>";
+            btn.addEventListener("click", () => {
+                setStatus("Ładuję ulubioną lokalizację…");
+                fetchWeather(f.lat, f.lon, f.name, "favorite");
+            });
+            favoritesRow.appendChild(btn);
+        });
+    }
+
+    async function fetchWeather(lat, lon, label, sourceType) {
+        lastLat = lat;
+        lastLon = lon;
+        lastLabel = label;
+        lastSourceType = sourceType;
+
+        setStatus("Pobieram dane pogodowe…");
+        currentContent.textContent = "Ładowanie…";
+        precipContent.textContent = "Ładowanie…";
+        sunContent.textContent = "Ładowanie…";
+        windContent.textContent = "Ładowanie…";
+        roadContent.textContent = "Ładowanie…";
+        shortForecastContent.textContent = "Ładowanie…";
+        dailySummaryContent.textContent = "Ładowanie…";
+        sportContent.textContent = "Ładowanie…";
+        extremeContent.textContent = "Ładowanie…";
+        warningBadges.innerHTML = "";
+
+        const url = new URL("https://api.open-meteo.com/v1/forecast");
+        const params = {
+            latitude: lat,
+            longitude: lon,
+            current: "temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m,wind_direction_10m,snowfall,pressure_msl,cloud_cover,visibility,uv_index",
+            hourly: "temperature_2m,precipitation,snowfall,weather_code,wind_speed_10m,wind_direction_10m,cloud_cover,visibility,uv_index",
+            daily: "weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,precipitation_sum,snowfall_sum,uv_index_max",
+            timezone: "auto",
+            forecast_days: 3
+        };
+        Object.keys(params).forEach(k => url.searchParams.set(k, params[k]));
+
+        try {
+            const res = await fetch(url.toString());
+            if (!res.ok) {
+                throw new Error("Błąd połączenia z serwerem pogodowym");
+            }
+            const data = await res.json();
+            updateUI(data, lat, lon, label, sourceType);
+            fetchEarthquakes(lat, lon);
+            setStatus("Dane pogodowe zaktualizowane.");
+            if (lastUpdateEl) {
+                lastUpdateEl.textContent = "Ostatnia aktualizacja: " + formatClock(new Date());
+            }
+        } catch (err) {
+            console.error(err);
+            setStatus("Nie udało się pobrać danych pogodowych.", true);
+            currentContent.textContent = "Błąd podczas pobierania danych.";
+            precipContent.textContent = "Błąd podczas pobierania danych.";
+            sunContent.textContent = "Błąd podczas pobierania danych.";
+            windContent.textContent = "Błąd podczas pobierania danych.";
+            roadContent.textContent = "Błąd podczas pobierania danych.";
+            shortForecastContent.textContent = "Błąd podczas pobierania danych.";
+            dailySummaryContent.textContent = "Błąd podczas pobierania danych.";
+            sportContent.textContent = "Błąd podczas pobierania danych.";
+            extremeContent.textContent = "Błąd podczas pobierania (pogoda / zjawiska).";
+        }
+    }
+
+    function updateUI(data, lat, lon, label, sourceType) {
+        const current = data.current || {};
+        const hourly = data.hourly || {};
+        const daily = data.daily || {};
+
+        const times = hourly.time || [];
+        const temps = hourly.temperature_2m || [];
+        const precip = hourly.precipitation || [];
+        const snow = hourly.snowfall || [];
+
+        const now = new Date();
+        let idxNow = 0;
+        for (let i = 0; i < times.length; i++) {
+            const t = new Date(times[i]);
+            if (t >= now) {
+                idxNow = i;
+                break;
+            }
+        }
+
+        const temp = current.temperature_2m;
+        const feels = current.apparent_temperature;
+        const rh = current.relative_humidity_2m;
+        const windSpeed = current.wind_speed_10m;
+        const windDir = current.wind_direction_10m;
+        const currentPrecip = current.precipitation;
+        const currentSnow = current.snowfall;
+        const wmo = current.weather_code;
+        const pressure = current.pressure_msl;
+        const cloud = current.cloud_cover;
+        const visibility = current.visibility;
+        const uvCurrent = current.uv_index;
+
+        const sunrise = daily.sunrise && daily.sunrise[0];
+        const sunset = daily.sunset && daily.sunset[0];
+        const tMax = daily.temperature_2m_max && daily.temperature_2m_max[0];
+        const tMin = daily.temperature_2m_min && daily.temperature_2m_min[0];
+        const pDaily = daily.precipitation_sum && daily.precipitation_sum[0];
+        const sDaily = daily.snowfall_sum && daily.snowfall_sum[0];
+        const uvDailyMax = daily.uv_index_max && daily.uv_index_max[0];
+
+        const dTimes = daily.time || [];
+        const dWmo = daily.weather_code || [];
+        const dTMaxArr = daily.temperature_2m_max || [];
+        const dTMinArr = daily.temperature_2m_min || [];
+        const dPrecipArr = daily.precipitation_sum || [];
+        const dSnowArr = daily.snowfall_sum || [];
+
+        locationNameEl.textContent = label || "Wybrana lokalizacja";
+        locationCoordsEl.textContent = "Szer.: " + round(lat, 3) + "°, Dł.: " + round(lon, 3) + "°";
+        const tz = data.timezone || "brak";
+        const tzAbbr = data.timezone_abbreviation || "";
+        locationTimezoneEl.textContent = "Strefa czasowa: " + tz + (tzAbbr ? " (" + tzAbbr + ")" : "");
+        locationTagText.textContent = sourceType === "gps" ? "GPS" : (sourceType === "favorite" ? "Ulubione" : "Ręcznie wybrane");
+        locationDot.classList.remove("bad", "warn");
+        if (sourceType === "favorite") {
+            locationDot.classList.add("warn");
+        } else if (sourceType !== "gps") {
+            locationDot.classList.add("warn");
+        }
+
+        const descNow = describeWmo(wmo);
+        const weatherText = descNow.text;
+
+        const tempRounded = round(temp, 1);
+        const feelsRounded = round(feels, 1);
+
+        currentContent.innerHTML = "";
+        const tempBlock = document.createElement("div");
+        tempBlock.innerHTML = '<div class="temp-main">' +
+            (tempRounded != null ? tempRounded : "?") + '<span>°C</span></div>' +
+            '<div class="temp-sub">' +
+            (weatherText || "") +
+            (feelsRounded != null ? " · Odczuwalna: " + feelsRounded + "°C" : "") +
+            (rh != null ? " · Wilgotność: " + rh + "%" : "") +
+            "</div>";
+        currentContent.appendChild(tempBlock);
+
+        const grid = document.createElement("div");
+        grid.className = "grid-2";
+        grid.innerHTML =
+            '<div class="metric">' +
+                '<div class="metric-label">Opad (teraz)</div>' +
+                '<div class="metric-value">' + (round(currentPrecip, 2) || 0) + ' mm/h</div>' +
+                '<div class="metric-note">Śnieg: ' + (round(currentSnow, 2) || 0) + ' cm/h</div>' +
+            '</div>' +
+            '<div class="metric">' +
+                '<div class="metric-label">Wiatr (aktualnie)</div>' +
+                '<div class="metric-value">' + (round(windSpeed, 1) || 0) + ' km/h · ' + degToDir(windDir) + '</div>' +
+                '<div class="metric-note">Kierunek geograficzny</div>' +
+            '</div>' +
+            '<div class="metric">' +
+                '<div class="metric-label">Ciśnienie</div>' +
+                '<div class="metric-value">' + (pressure != null ? round(pressure, 1) + ' hPa' : 'brak danych') + '</div>' +
+                '<div class="metric-note">Wartość zredukowana do poziomu morza</div>' +
+            '</div>' +
+            '<div class="metric">' +
+                '<div class="metric-label">Zachmurzenie / widoczność</div>' +
+                '<div class="metric-value">' +
+                    (cloud != null ? cloud + '% chmur' : 'brak danych') +
+                    (visibility != null ? ' · widoczność: ' + Math.round(visibility / 1000) + ' km' : '') +
+                '</div>' +
+                '<div class="metric-note">Przy mgle widoczność może spaść poniżej 1 km</div>' +
+            '</div>';
+        currentContent.appendChild(grid);
+
+        const sunriseLabel = sunrise ? formatTimeLabel(sunrise) : "?";
+        const sunsetLabel = sunset ? formatTimeLabel(sunset) : "?";
+
+        sunContent.innerHTML =
+            '<div class="list">' +
+                '<div class="list-row"><div class="list-label">Wschód słońca</div><div class="list-value">' + sunriseLabel + '</div></div>' +
+                '<div class="list-row"><div class="list-label">Zachód słońca</div><div class="list-value">' + sunsetLabel + '</div></div>' +
+                '<div class="list-row"><div class="list-label">Dzisiejsze max / min</div><div class="list-value">' +
+                    (tMax != null ? round(tMax, 1) + "°C" : "?") +
+                    ' / ' +
+                    (tMin != null ? round(tMin, 1) + "°C" : "?") +
+                '</div></div>' +
+                '<div class="list-row"><div class="list-label">Suma opadu (dzisiaj)</div><div class="list-value">' +
+                    (pDaily != null ? round(pDaily, 1) + " mm" : "?") +
+                '</div></div>' +
+                '<div class="list-row"><div class="list-label">Suma śniegu (dzisiaj)</div><div class="list-value">' +
+                    (sDaily != null ? round(sDaily, 1) + " cm" : "?") +
+                '</div></div>' +
+                '<div class="list-row"><div class="list-label">UV max (dzisiaj)</div><div class="list-value">' +
+                    (uvDailyMax != null ? round(uvDailyMax, 1) : "brak danych") +
+                '</div></div>' +
+            '</div>';
+
+        const windTextBase = (() => {
+            if (windSpeed == null) return "Brak danych o wietrze.";
+            if (windSpeed >= 70) return "Silny wiatr / wichura – możliwe utrudnienia i lokalne szkody.";
+            if (windSpeed >= 40) return "Wiatr porywisty – zwróć uwagę na jazdę samochodem i lżejsze przedmioty.";
+            return "Wiatr słaby / umiarkowany.";
+        })();
+
+        const uvInfo = classifyUV(uvCurrent);
+        const fog = classifyFogRisk(temp, rh);
+        const dew = computeDewPoint(temp, rh);
+
+        windContent.innerHTML =
+            '<div class="metric">' +
+                '<div class="metric-label">Prędkość i kierunek</div>' +
+                '<div class="metric-value">' + (round(windSpeed, 1) || 0) + ' km/h · ' + degToDir(windDir) + '</div>' +
+                '<div class="metric-note">' + windTextBase + '</div>' +
+            '</div>' +
+            '<div class="metric">' +
+                '<div class="metric-label">UV (aktualnie)</div>' +
+                '<div class="metric-value">' + uvInfo.label + '</div>' +
+                '<div class="metric-note">' + uvInfo.advice + '</div>' +
+            '</div>' +
+            '<div class="metric">' +
+                '<div class="metric-label">Punkt rosy / mgła</div>' +
+                '<div class="metric-value">' +
+                    (dew != null ? "Punkt rosy: " + round(dew,1) + "°C · " + fog.label : fog.label) +
+                '</div>' +
+                '<div class="metric-note">' + fog.text + '</div>' +
+            '</div>';
+
+        const slippery = computeSlippery(temp, currentPrecip, currentSnow, times, temps, precip, snow);
+        let alertClass = "ok";
+        if (slippery.level === "bad") {
+            alertClass = "bad";
+        } else if (slippery.level === "warn") {
+            alertClass = "warn";
+        }
+
+        let todayPrecip = pDaily != null ? round(pDaily, 1) : null;
+        let todaySnow = sDaily != null ? round(sDaily, 1) : null;
+        const pills = [];
+        pills.push("Opad dziś: " + (todayPrecip != null ? todayPrecip + " mm" : "brak danych"));
+        pills.push("Śnieg dziś: " + (todaySnow != null ? todaySnow + " cm" : "brak danych"));
+        pills.push("Opad teraz: " + (round(currentPrecip, 2) || 0) + " mm/h");
+        pills.push("Śnieg teraz: " + (round(currentSnow, 2) || 0) + " cm/h");
+
+        const precipHtml = document.createElement("div");
+        const pillRow = document.createElement("div");
+        pillRow.className = "pill-row";
+        pills.forEach(p => {
+            const span = document.createElement("div");
+            span.className = "pill";
+            span.textContent = p;
+            pillRow.appendChild(span);
+        });
+        precipHtml.appendChild(pillRow);
+
+        const slipperyDiv = document.createElement("div");
+        slipperyDiv.className = "alert " + alertClass;
+        slipperyDiv.innerHTML = '<div class="alert-title">' + slippery.title + '</div><div>' + slippery.text + '</div>';
+        precipHtml.appendChild(slipperyDiv);
+
+        const severeWarnings = classifySevere(wmo, pDaily, sDaily, currentPrecip, currentSnow, windSpeed);
+        warningBadges.innerHTML = "";
+        if (severeWarnings.length > 0) {
+            severeWarnings.forEach(w => {
+                const pill = document.createElement("div");
+                pill.className = "pill " + (w.severity === "bad" ? "pill-bad" : "pill-warn");
+                pill.textContent = w.label;
+                warningBadges.appendChild(pill);
+
+                const a = document.createElement("div");
+                a.className = "alert " + (w.severity === "bad" ? "bad" : "warn");
+                a.innerHTML = '<div class="alert-title">' + w.label + '</div><div>' + w.text + '</div>';
+                precipHtml.appendChild(a);
+            });
+            locationDot.classList.remove("warn", "bad");
+            const worst = severeWarnings.some(w => w.severity === "bad") ? "bad" : "warn";
+            locationDot.classList.add(worst);
+        } else {
+            if (sourceType === "gps") {
+                locationDot.classList.remove("warn", "bad");
+            }
+        }
+
+        precipContent.innerHTML = "";
+        precipContent.appendChild(precipHtml);
+
+        roadContent.innerHTML = "";
+        const roadView = buildRoadView(slippery, severeWarnings, visibility, windSpeed, currentPrecip, currentSnow);
+        roadContent.appendChild(roadView);
+
+        sportContent.innerHTML = "";
+        const sportView = buildSportView(temp, feels, windSpeed, currentPrecip, currentSnow, cloud, uvCurrent);
+        sportContent.appendChild(sportView);
+
+        const nextHours = [];
+        for (let i = idxNow; i < times.length && nextHours.length < 6; i++) {
+            const t = new Date(times[i]);
+            const diffH = (t - now) / (1000 * 60 * 60);
+            if (diffH < 0) continue;
+            nextHours.push({
+                time: times[i],
+                temp: temps[i],
+                precip: precip[i],
+                snow: snow[i]
+            });
+        }
+
+        if (nextHours.length === 0) {
+            shortForecastContent.textContent = "Brak prognozy godzinowej.";
+        } else {
+            const listDiv = document.createElement("div");
+            listDiv.className = "list";
+            nextHours.forEach(h => {
+                const row = document.createElement("div");
+                row.className = "list-row";
+                const labelEl = document.createElement("div");
+                labelEl.className = "list-label";
+                labelEl.textContent = formatTimeLabel(h.time);
+                const value = document.createElement("div");
+                value.className = "list-value";
+
+                const tR = h.temp != null ? round(h.temp, 1) + "°C" : "?°C";
+                const pR = h.precip != null ? round(h.precip, 2) + " mm" : "? mm";
+                const sR = h.snow != null ? round(h.snow, 2) + " cm" : "? cm";
+
+                let cls = "";
+                if ((h.snow || 0) > 1 || (h.precip || 0) > 2) {
+                    cls = "forecast-heavy";
+                } else if ((h.snow || 0) > 0 || (h.precip || 0) > 0.5) {
+                    cls = "forecast-strong";
+                }
+
+                value.innerHTML = '<span class="' + cls + '">' + tR + ' · opad: ' + pR + ' · śnieg: ' + sR + '</span>';
+                row.appendChild(labelEl);
+                row.appendChild(value);
+                listDiv.appendChild(row);
+            });
+            const note = document.createElement("div");
+            note.className = "small muted";
+            note.style.marginTop = "4px";
+            note.textContent = "Kolor żółty oznacza silniejsze opady, różowy – bardzo intensywne (ulewa / śnieżyca).";
+            shortForecastContent.innerHTML = "";
+            shortForecastContent.appendChild(listDiv);
+            shortForecastContent.appendChild(note);
+        }
+
+        if (!dTimes || dTimes.length === 0) {
+            dailySummaryContent.textContent = "Brak danych dziennych.";
+        } else {
+            const wrapper = document.createElement("div");
+            wrapper.className = "list";
+
+            for (let i = 0; i < 3 && i < dTimes.length; i++) {
+                const row = document.createElement("div");
+                row.className = "list-row";
+
+                const labelEl = document.createElement("div");
+                labelEl.className = "list-label";
+                if (i === 0) labelEl.textContent = "Dziś";
+                else if (i === 1) labelEl.textContent = "Jutro";
+                else labelEl.textContent = "Pojutrze";
+
+                const valueEl = document.createElement("div");
+                valueEl.className = "list-value";
+
+                const dDesc = describeWmo(dWmo[i]);
+                const tMaxDay = dTMaxArr[i];
+                const tMinDay = dTMinArr[i];
+                const pSum = dPrecipArr[i] || 0;
+                const sSum = dSnowArr[i] || 0;
+
+                const parts = [];
+                if (tMaxDay != null || tMinDay != null) {
+                    let tPart = "max " + (tMaxDay != null ? round(tMaxDay, 1) + "°C" : "?°C");
+                    if (tMinDay != null) {
+                        tPart += ", min " + round(tMinDay, 1) + "°C";
+                    }
+                    parts.push(tPart);
+                }
+                if (pSum > 0) {
+                    parts.push("deszcz: " + round(pSum, 1) + " mm");
+                }
+                if (sSum > 0) {
+                    parts.push("śnieg: " + round(sSum, 1) + " cm");
+                }
+
+                let text = dDesc.text;
+                if (parts.length > 0) {
+                    text += " – " + parts.join(", ");
+                }
+
+                valueEl.textContent = text;
+
+                row.appendChild(labelEl);
+                row.appendChild(valueEl);
+                wrapper.appendChild(row);
+            }
+
+            const note = document.createElement("div");
+            note.className = "small muted";
+            note.style.marginTop = "4px";
+            note.textContent = "Podsumowanie dzienne – wartości orientacyjne, szczegóły znajdziesz w prognozie godzinowej.";
+            dailySummaryContent.innerHTML = "";
+            dailySummaryContent.appendChild(wrapper);
+            dailySummaryContent.appendChild(note);
+        }
+
+        // Ekstremalne zjawiska pogodowe (burze, wichury, możliwe trąby powietrzne) + placeholder trzęsień ziemi
+        if (extremeContent) {
+            extremeContent.innerHTML = "";
+            const container = document.createElement("div");
+
+            const severeWarnings = classifySevere(wmo, pDaily, sDaily, currentPrecip, currentSnow, windSpeed);
+            let hasExtreme = severeWarnings.length > 0;
+
+            const list = document.createElement("div");
+            list.className = "road-list";
+
+            if (severeWarnings.length > 0) {
+                severeWarnings.forEach(w => {
+                    const row = document.createElement("div");
+                    row.className = "road-item";
+                    const l = document.createElement("div");
+                    l.className = "road-label";
+                    l.textContent = w.label;
+                    const v = document.createElement("div");
+                    v.className = "road-value";
+                    v.textContent = w.severity === "bad" ? "bardzo silne" : "silne";
+                    row.appendChild(l);
+                    row.appendChild(v);
+                    list.appendChild(row);
+                });
+            }
+
+            // Prosta heurystyka dla bardzo gwałtownych zjawisk (możliwe trąby powietrzne / ekstremalne burze)
+            if (windSpeed != null && windSpeed >= 90 && (wmo === 95 || wmo === 96 || wmo === 99)) {
+                hasExtreme = true;
+                const row = document.createElement("div");
+                row.className = "road-item";
+                const l = document.createElement("div");
+                l.className = "road-label";
+                l.textContent = "Bardzo silna burza / możliwe trąby powietrzne";
+                const v = document.createElement("div");
+                v.className = "road-value";
+                v.textContent = "ekstremalne";
+                row.appendChild(l);
+                row.appendChild(v);
+                list.appendChild(row);
+            }
+
+            if (pDaily != null && pDaily >= 30) {
+                hasExtreme = true;
+                const row = document.createElement("div");
+                row.className = "road-item";
+                const l = document.createElement("div");
+                l.className = "road-label";
+                l.textContent = "Ulewy / możliwe podtopienia";
+                const v = document.createElement("div");
+                v.className = "road-value";
+                v.textContent = round(pDaily,1) + " mm / 24h";
+                row.appendChild(l);
+                row.appendChild(v);
+                list.appendChild(row);
+            }
+
+            if (sDaily != null && sDaily >= 20) {
+                hasExtreme = true;
+                const row = document.createElement("div");
+                row.className = "road-item";
+                const l = document.createElement("div");
+                l.className = "road-label";
+                l.textContent = "Silna śnieżyca / zaspy";
+                const v = document.createElement("div");
+                v.className = "road-value";
+                v.textContent = round(sDaily,1) + " cm / 24h";
+                row.appendChild(l);
+                row.appendChild(v);
+                list.appendChild(row);
+            }
+
+            if (!hasExtreme) {
+                const row = document.createElement("div");
+                row.className = "road-item";
+                const l = document.createElement("div");
+                l.className = "road-label";
+                l.textContent = "Ekstremalne zjawiska z danych pogodowych";
+                const v = document.createElement("div");
+                v.className = "road-value";
+                v.textContent = "brak sygnałów";
+                row.appendChild(l);
+                row.appendChild(v);
+                list.appendChild(row);
+            }
+
+            const noteWx = document.createElement("div");
+            noteWx.className = "road-note";
+            noteWx.textContent = "Na podstawie bieżących danych pogodowych (wiatr, opady, typ zjawiska) szacowane są silne burze, śnieżyce i wichury. To nie jest oficjalny system ostrzegania.";
+
+            container.appendChild(list);
+            container.appendChild(noteWx);
+
+            const eqDiv = document.createElement("div");
+            eqDiv.id = "extreme-eq";
+            eqDiv.className = "road-note";
+            eqDiv.textContent = "Trzęsienia ziemi w promieniu ok. 600 km (ostatnie 24h): sprawdzanie…";
+            container.appendChild(eqDiv);
+
+            extremeContent.appendChild(container);
+        }
+
+        updateFavToggle();
+    }
+
+    async function fetchEarthquakes(lat, lon) {
+        const eqDiv = document.getElementById("extreme-eq");
+        if (!eqDiv) return;
+        try {
+            const now = new Date();
+            const start = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+            const iso = start.toISOString().split("T")[0];
+            const url = new URL("https://earthquake.usgs.gov/fdsnws/event/1/query");
+            url.searchParams.set("format", "geojson");
+            url.searchParams.set("latitude", lat);
+            url.searchParams.set("longitude", lon);
+            url.searchParams.set("maxradiuskm", "600");
+            url.searchParams.set("starttime", iso);
+
+            const res = await fetch(url.toString());
+            if (!res.ok) throw new Error("Błąd API trzęsień ziemi");
+
+            const data = await res.json();
+            const feats = data.features || [];
+            if (feats.length === 0) {
+                eqDiv.textContent = "Trzęsienia ziemi w promieniu ok. 600 km (ostatnie 24h): brak zarejestrowanych zdarzeń.";
+                return;
+            }
+
+            feats.sort((a, b) => (b.properties.mag || 0) - (a.properties.mag || 0));
+            const top = feats.slice(0, 3);
+            const parts = top.map(f => {
+                const m = f.properties.mag != null ? f.properties.mag.toFixed(1) : "?";
+                const place = f.properties.place || "nieznane miejsce";
+                return "M " + m + " – " + place;
+            });
+
+            eqDiv.textContent = "Trzęsienia ziemi w promieniu ok. 600 km (ostatnie 24h): " + parts.join("; ") + ".";
+        } catch (e) {
+            console.warn("Błąd pobierania trzęsień ziemi:", e);
+            const eqDiv = document.getElementById("extreme-eq");
+            if (eqDiv) {
+                eqDiv.textContent = "Trzęsienia ziemi: nie udało się pobrać danych (API USGS).";
+            }
+        }
+    }
+
+    async function geocodeCity(name) {
+        const url = new URL("https://geocoding-api.open-meteo.com/v1/search");
+        url.searchParams.set("name", name);
+        url.searchParams.set("country", "PL");
+        url.searchParams.set("count", "1");
+        url.searchParams.set("language", "pl");
+
+        const res = await fetch(url.toString());
+        if (!res.ok) throw new Error("Błąd geokodowania");
+        const data = await res.json();
+        if (!data.results || data.results.length === 0) {
+            throw new Error("Nie znaleziono takiej miejscowości w Polsce.");
+        }
+        return data.results[0];
+    }
+
+    function useGps() {
+        if (!navigator.geolocation) {
+            setStatus("Twoje urządzenie nie udostępnia GPS w przeglądarce.", true);
+            return;
+        }
+        setStatus("Pobieranie lokalizacji GPS…");
+        navigator.geolocation.getCurrentPosition(
+            (pos) => {
+                const lat = pos.coords.latitude;
+                const lon = pos.coords.longitude;
+                fetchWeather(lat, lon, "Lokalizacja z GPS", "gps");
+            },
+            (err) => {
+                console.error(err);
+                setStatus("Nie udało się pobrać lokalizacji GPS (sprawdź uprawnienia).", true);
+            },
+            {
+                enableHighAccuracy: true,
+                timeout: 15000,
+                maximumAge: 0
+            }
+        );
+    }
+
+    function saveViewMode(mode) {
+        try {
+            localStorage.setItem("pogodaViewMode", mode);
+        } catch (e) {
+            console.warn("Nie udało się zapisać widoku w localStorage:", e);
+        }
+    }
+
+    function getViewMode() {
+        try {
+            return localStorage.getItem("pogodaViewMode");
+        } catch (e) {
+            console.warn("Nie udało się odczytać widoku z localStorage:", e);
+            return null;
+        }
+    }
+
+    function setMode(mode) {
+        if (mode === "full") {
+            currentCard.classList.remove("hidden");
+            sunCard.classList.remove("hidden");
+            precipCard.classList.remove("hidden");
+            windCard.classList.remove("hidden");
+            roadCard.classList.remove("hidden");
+            sportCard.classList.remove("hidden");
+            shortForecastCard.classList.remove("hidden");
+            dailySummaryCard.classList.remove("hidden");
+            fullBtn.classList.add("active");
+            roadBtn.classList.remove("active");
+            sportBtn.classList.remove("active");
+        } else if (mode === "road") {
+            currentCard.classList.add("hidden");
+            sunCard.classList.add("hidden");
+            precipCard.classList.remove("hidden");
+            windCard.classList.remove("hidden");
+            roadCard.classList.remove("hidden");
+            sportCard.classList.add("hidden");
+            shortForecastCard.classList.remove("hidden");
+            dailySummaryCard.classList.remove("hidden");
+            fullBtn.classList.remove("active");
+            roadBtn.classList.add("active");
+            sportBtn.classList.remove("active");
+        } else {
+            // sport
+            currentCard.classList.remove("hidden");
+            sunCard.classList.remove("hidden");
+            precipCard.classList.remove("hidden");
+            windCard.classList.remove("hidden");
+            roadCard.classList.add("hidden");
+            sportCard.classList.remove("hidden");
+            shortForecastCard.classList.remove("hidden");
+            dailySummaryCard.classList.remove("hidden");
+            fullBtn.classList.remove("active");
+            roadBtn.classList.remove("active");
+            sportBtn.classList.add("active");
+        }
+        saveViewMode(mode);
+    }
+
+    function autoRefresh() {
+        if (lastLat == null || lastLon == null) return;
+        fetchWeather(
+            lastLat,
+            lastLon,
+            lastLabel || "Wybrana lokalizacja",
+            lastSourceType || "manual"
+        );
+    }
+
+    function startAutoRefresh() {
+        if (refreshTimerId !== null) {
+            clearInterval(refreshTimerId);
+        }
+        refreshTimerId = setInterval(autoRefresh, 5 * 60 * 1000);
+    }
+
+    gpsBtn.addEventListener("click", () => {
+        useGps();
+    });
+
+    cityForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const value = cityInput.value.trim();
+        if (!value) {
+            setStatus("Wpisz nazwę miejscowości.", true);
+            return;
+        }
+        setStatus("Wyszukiwanie miejscowości w Polsce…");
+        searchBtn.disabled = true;
+        gpsBtn.disabled = true;
+        try {
+            const result = await geocodeCity(value);
+            const labelParts = [result.name];
+            if (result.admin1) labelParts.push(result.admin1);
+            const label = labelParts.join(", ");
+            fetchWeather(result.latitude, result.longitude, label, "manual");
+        } catch (err) {
+            console.error(err);
+            setStatus(err.message || "Nie udało się znaleźć miejscowości.", true);
+        } finally {
+            searchBtn.disabled = false;
+            gpsBtn.disabled = false;
+        }
+    });
+
+    fullBtn.addEventListener("click", () => setMode("full"));
+    roadBtn.addEventListener("click", () => setMode("road"));
+    sportBtn.addEventListener("click", () => setMode("sport"));
+
+    favToggle.addEventListener("click", () => {
+        if (lastLat == null || lastLon == null || !lastLabel) return;
+        const idx = favorites.findIndex(f => coordsEqual(f.lat, f.lon, lastLat, lastLon));
+        if (idx >= 0) {
+            favorites.splice(idx, 1);
+        } else {
+            favorites.push({ name: lastLabel, lat: lastLat, lon: lastLon });
+        }
+        saveFavorites(favorites);
+        renderFavorites();
+        updateFavToggle();
+    });
+
+    favorites = loadFavorites();
+    // Nawigacja po kartach jak zakładki – kliknięcie przewija i podświetla kartę
+    const sectionSwitch = document.getElementById("section-switch");
+    if (sectionSwitch) {
+        const sectionButtons = Array.from(sectionSwitch.querySelectorAll(".section-btn"));
+        function activateSection(targetId) {
+            sectionButtons.forEach(btn => {
+                btn.classList.toggle("active", btn.dataset.target === targetId);
+            });
+            const allCards = [
+                currentCard,
+                precipCard,
+                sunCard,
+                windCard,
+                roadCard,
+                sportCard,
+                extremeCard,
+                dailySummaryCard,
+                shortForecastCard
+            ];
+            allCards.forEach(c => {
+                if (!c) return;
+                if (c.id === targetId) {
+                    c.classList.remove("tab-hidden");
+                    c.classList.add("highlight");
+                } else {
+                    c.classList.add("tab-hidden");
+                    c.classList.remove("highlight");
+                }
+            });
+            const card = document.getElementById(targetId);
+            if (card) {
+                card.scrollIntoView({ behavior: "smooth", block: "start" });
+                setTimeout(() => card.classList.remove("highlight"), 1200);
+            }
+        }
+        sectionButtons.forEach(btn => {
+            btn.addEventListener("click", () => {
+                const targetId = btn.dataset.target;
+                activateSection(targetId);
+            });
+        });
+    }
+
+
+    renderFavorites();
+    updateFavToggle();
+
+    const initialMode = getViewMode() || "full";
+    setMode(initialMode);
+    useGps();
+    startAutoRefresh();
+</script>
+</body>
+</html>
